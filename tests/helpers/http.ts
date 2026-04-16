@@ -5,13 +5,20 @@ export async function createTestClient() {
   const app = createApp()
   const server = app.listen(0)
 
+  await new Promise<void>((resolve, reject) => {
+    server.once('listening', () => resolve())
+    server.once('error', reject)
+  })
+
   const address = server.address()
   if (!address || typeof address === 'string') {
     throw new Error('Unable to determine test server address')
   }
 
+  const port = Number(address.port)
+
   const requestJson = async (path: string, init?: RequestInit) => {
-    const response = await fetch(`http://127.0.0.1:${address.port}${path}`, {
+    const response = await fetch(`http://127.0.0.1:${port}${path}`, {
       headers: {
         'content-type': 'application/json',
         ...(init?.headers ?? {}),

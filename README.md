@@ -1,5 +1,7 @@
 # Harness Engineering
 
+![harness-check](https://github.com/rhpm123/harnessrepo/actions/workflows/harness-check.yml/badge.svg)
+
 하네스 엔지니어링 방식으로 작업하고 테스트하는 레포지토리입니다.
 
 ## What is included
@@ -44,7 +46,7 @@ npm run harness:check
 - Keep docs, code, and tests in the same PR whenever behavior changes
 
 ## Next recommended steps
-1. `docs/exec-plans/active/`에 다음 실행 계획 구체화
-2. CODEOWNERS 및 리뷰 정책 추가
-3. CI에서 커버리지/아티팩트 업로드 추가
-4. 배포 또는 스테이징 전략 정의
+1. `docs/exec-plans/active/auth-hardening.md` 기준으로 인증 강화 작업 시작
+2. CI에서 커버리지/아티팩트 업로드 추가
+3. 배포 또는 스테이징 전략 정의
+4. 보안/신뢰성 문서와 구현 간 차이 정리

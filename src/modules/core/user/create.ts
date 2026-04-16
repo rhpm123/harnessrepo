@@ -1,6 +1,6 @@
 import { prisma } from '../db/client'
 import { ConflictError, ValidationError } from '../errors'
-import { hashPassword } from '../auth/login'
+import { hashPassword } from '../auth/password'
 import type { UserInput, UserRecord } from './types'
 
 export interface CreateResult {

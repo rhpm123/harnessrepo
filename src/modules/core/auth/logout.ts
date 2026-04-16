@@ -1,5 +1,6 @@
 import { prisma } from '../db/client'
 import { NotFoundError } from '../errors'
+import { writeAuditEvent } from './audit'
 
 export interface LogoutResult {
   sessionId: string
@@ -9,7 +10,7 @@ export interface LogoutResult {
 export async function invalidateSession(sessionToken: string): Promise<LogoutResult> {
   const existing = await prisma.session.findUnique({
     where: { token: sessionToken },
-    select: { id: true },
+    select: { id: true, userId: true },
   })
 
   if (!existing) {
@@ -18,6 +19,14 @@ export async function invalidateSession(sessionToken: string): Promise<LogoutRes
 
   await prisma.session.delete({
     where: { token: sessionToken },
+  })
+
+  await writeAuditEvent({
+    action: 'auth.logout.succeeded',
+    userId: existing.userId,
+    entityType: 'Session',
+    entityId: sessionToken,
+    ipAddress: '127.0.0.1',
   })
 
   return {

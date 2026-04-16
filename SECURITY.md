@@ -40,6 +40,7 @@ This document defines security practices, vulnerability management, and complian
 - Minimum 12 characters
 - Mix of upper/lowercase letters
 - Include numbers and symbols
+- Passwords are stored with salted `scrypt` hashes
 - No common passwords
 - No previous 10 passwords
 
@@ -54,6 +55,12 @@ interface SessionConfig {
   sameSite: 'strict'
 }
 ```
+
+Current repository baseline:
+- Session records expire after 15 minutes of idle time
+- Absolute timeout target remains 8 hours and should be enforced in follow-up work
+- Logout invalidates the stored session record
+- Failed login attempts are rate-limited after repeated failures
 
 ---
 

@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { prisma } from '../db/client'
 import { ConflictError } from '../errors'
-import { hashPassword, validateCredentials } from './login'
+import { buildSessionExpiry } from './policy'
+import { hashPassword, validatePasswordStrength } from './password'
+import { writeAuditEvent } from './audit'
 
 export interface RegisterInput {
   email: string
@@ -21,7 +23,18 @@ export interface RegisterResult {
   isNewUser: true
 }
 
-export { hashPassword, validateCredentials }
+export function validateCredentials(email: string, password: string): { valid: boolean; errors: string[] } {
+  const errors: string[] = []
+
+  if (!email || !email.includes('@')) {
+    errors.push('Valid email is required')
+  }
+
+  const passwordValidation = validatePasswordStrength(password)
+  errors.push(...passwordValidation.errors)
+
+  return { valid: errors.length === 0, errors }
+}
 
 export async function checkEmailExists(email: string): Promise<boolean> {
   const existingUser = await prisma.user.findUnique({
@@ -33,21 +46,23 @@ export async function checkEmailExists(email: string): Promise<boolean> {
 }
 
 export async function register(email: string, password: string, name: string): Promise<RegisterResult> {
-  if (await checkEmailExists(email)) {
+  const normalizedEmail = email.trim().toLowerCase()
+
+  if (await checkEmailExists(normalizedEmail)) {
     throw new ConflictError('Email already registered')
   }
 
   const user = await prisma.user.create({
     data: {
-      email: email.toLowerCase(),
-      name,
+      email: normalizedEmail,
+      name: name.trim(),
       passwordHash: hashPassword(password),
       isActive: true,
     },
   })
 
   const sessionToken = randomUUID()
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000)
+  const expiresAt = buildSessionExpiry()
 
   await prisma.session.create({
     data: {
@@ -57,6 +72,15 @@ export async function register(email: string, password: string, name: string): P
       ipAddress: '127.0.0.1',
       userAgent: 'Harness-Engineering/1.0',
     },
+  })
+
+  await writeAuditEvent({
+    action: 'auth.register.succeeded',
+    userId: user.id,
+    entityType: 'User',
+    entityId: user.id,
+    metadata: { email: normalizedEmail },
+    ipAddress: '127.0.0.1',
   })
 
   return {

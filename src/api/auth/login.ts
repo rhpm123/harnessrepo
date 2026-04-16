@@ -1,5 +1,5 @@
 import type { Request, RequestHandler, Response } from 'express'
-import { ValidationError, UnauthorizedError } from '../../modules/core/errors'
+import { TooManyRequestsError, ValidationError, UnauthorizedError } from '../../modules/core/errors'
 import { login, validateCredentials } from '../../modules/core/auth/login'
 
 export const loginHandler: RequestHandler = async (req: Request, res: Response) => {
@@ -28,7 +28,7 @@ export const loginHandler: RequestHandler = async (req: Request, res: Response) 
       return
     }
 
-    if (error instanceof UnauthorizedError) {
+    if (error instanceof TooManyRequestsError || error instanceof UnauthorizedError) {
       res.status(error.statusCode).json({ success: false, error: error.message })
       return
     }

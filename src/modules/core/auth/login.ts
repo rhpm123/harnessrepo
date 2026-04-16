@@ -1,6 +1,10 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { prisma } from '../db/client'
-import { UnauthorizedError } from '../errors'
+import { TooManyRequestsError, UnauthorizedError } from '../errors'
+import { buildSessionExpiry } from './policy'
+import { assertLoginAllowed, clearLoginFailures, recordLoginFailure } from './rate-limit'
+import { validatePasswordStrength, verifyPassword } from './password'
+import { writeAuditEvent } from './audit'
 
 export interface LoginCredentials {
   email: string
@@ -25,33 +29,48 @@ export function validateCredentials(email: string, password: string): { valid: b
     errors.push('Valid email is required')
   }
 
-  if (!password || password.length < 8) {
-    errors.push('Password must be at least 8 characters')
-  }
+  const passwordValidation = validatePasswordStrength(password)
+  errors.push(...passwordValidation.errors)
 
   return { valid: errors.length === 0, errors }
 }
 
-export function hashPassword(password: string): string {
-  return createHash('sha256').update(password).digest('hex')
-}
-
 export async function login(email: string, password: string): Promise<LoginResult> {
+  const normalizedEmail = email.trim().toLowerCase()
+
+  try {
+    assertLoginAllowed(normalizedEmail)
+  } catch {
+    await writeAuditEvent({
+      action: 'auth.login.blocked',
+      entityType: 'User',
+      metadata: { email: normalizedEmail },
+      ipAddress: '127.0.0.1',
+    })
+    throw new TooManyRequestsError('Too many failed login attempts. Please try again later.')
+  }
+
   const user = await prisma.user.findUnique({
-    where: { email: email.toLowerCase() },
+    where: { email: normalizedEmail },
   })
 
-  if (!user) {
+  if (!user || !verifyPassword(password, user.passwordHash) || !user.isActive) {
+    recordLoginFailure(normalizedEmail)
+    await writeAuditEvent({
+      action: 'auth.login.failed',
+      userId: user?.id,
+      entityType: 'User',
+      entityId: user?.id,
+      metadata: { email: normalizedEmail },
+      ipAddress: '127.0.0.1',
+    })
     throw new UnauthorizedError('Invalid credentials')
   }
 
-  const passwordHash = hashPassword(password)
-  if (user.passwordHash !== passwordHash || !user.isActive) {
-    throw new UnauthorizedError('Invalid credentials')
-  }
+  clearLoginFailures(normalizedEmail)
 
   const sessionToken = randomUUID()
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000)
+  const expiresAt = buildSessionExpiry()
 
   await prisma.session.create({
     data: {
@@ -61,6 +80,15 @@ export async function login(email: string, password: string): Promise<LoginResul
       ipAddress: '127.0.0.1',
       userAgent: 'Harness-Engineering/1.0',
     },
+  })
+
+  await writeAuditEvent({
+    action: 'auth.login.succeeded',
+    userId: user.id,
+    entityType: 'Session',
+    entityId: sessionToken,
+    metadata: { email: normalizedEmail },
+    ipAddress: '127.0.0.1',
   })
 
   return {

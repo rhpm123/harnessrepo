@@ -1,0 +1,12 @@
+# Default reviewers / owners
+* @rhpm123
+
+# Docs and planning
+/docs/ @rhpm123
+/*.md @rhpm123
+
+# Source and tests
+/src/ @rhpm123
+/tests/ @rhpm123
+/prisma/ @rhpm123
+/.github/ @rhpm123

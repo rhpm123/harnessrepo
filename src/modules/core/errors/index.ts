@@ -38,3 +38,9 @@ export class BadRequestError extends AppError {
     super(message, 'BAD_REQUEST', 400)
   }
 }
+
+export class TooManyRequestsError extends AppError {
+  constructor(message = 'Too many requests') {
+    super(message, 'TOO_MANY_REQUESTS', 429)
+  }
+}

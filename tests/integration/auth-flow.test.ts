@@ -13,18 +13,20 @@ describe('Authentication flow integration', () => {
         method: 'POST',
         body: JSON.stringify({
           email,
-          password: 'password123',
+          password: 'StrongPass123!',
           name: 'Flow User',
         }),
       })
 
       expect(registerResult.response.status).toBe(201)
 
+      const registerSessionToken = registerResult.body.data.sessionToken as string
+
       const loginResult = await client.requestJson('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({
           email,
-          password: 'password123',
+          password: 'StrongPass123!',
         }),
       })
 
@@ -41,7 +43,7 @@ describe('Authentication flow integration', () => {
       const logoutResult = await client.requestJson('/api/auth/logout', {
         method: 'POST',
         headers: {
-          'x-session-id': loginResult.body.data.sessionToken,
+          'x-session-id': registerSessionToken,
         },
         body: JSON.stringify({}),
       })
