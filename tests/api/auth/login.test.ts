@@ -4,11 +4,8 @@ import { resetDatabase } from '../../helpers/db'
 import { requestJson } from '../../helpers/http'
 
 describe('POST /api/auth/login', () => {
-  beforeEach(async () => {
-    await resetDatabase()
-  })
-
   test('returns 400 for invalid payload', async () => {
+    await resetDatabase()
     const { response, body } = await requestJson('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email: '', password: 'short' }),
@@ -20,6 +17,8 @@ describe('POST /api/auth/login', () => {
   })
 
   test('returns session data for valid credentials', async () => {
+    await resetDatabase()
+
     await createUser({
       email: 'user@example.com',
       password: 'password123',

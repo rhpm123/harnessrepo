@@ -3,11 +3,8 @@ import { resetDatabase } from '../../helpers/db'
 import { requestJson } from '../../helpers/http'
 
 describe('POST /api/users', () => {
-  beforeEach(async () => {
-    await resetDatabase()
-  })
-
   test('creates a user', async () => {
+    await resetDatabase()
     const uniqueEmail = `user-${Date.now()}@example.com`
 
     const { response, body } = await requestJson('/api/users', {

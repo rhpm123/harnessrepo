@@ -37,8 +37,14 @@ npm run harness:check
 - `prisma` - 스키마와 로컬 DB 설정
 - `docs` - 설계/플랜/스펙 문서
 
+## Collaboration rules
+- Branch / PR rules: `docs/references/branch-and-pr-rules.md`
+- Use PR template for every merge candidate
+- Use issue templates for bug / feature intake
+- Keep docs, code, and tests in the same PR whenever behavior changes
+
 ## Next recommended steps
 1. `docs/exec-plans/active/`에 다음 실행 계획 구체화
-2. 브랜치/PR 규칙 문서화
+2. CODEOWNERS 및 리뷰 정책 추가
 3. CI에서 커버리지/아티팩트 업로드 추가
 4. 배포 또는 스테이징 전략 정의

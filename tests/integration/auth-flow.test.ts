@@ -1,53 +1,55 @@
-import { beforeEach, describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { resetDatabase } from '../helpers/db'
-import { requestJson } from '../helpers/http'
+import { createTestClient } from '../helpers/http'
 
 describe('Authentication flow integration', () => {
-  beforeEach(async () => {
-    await resetDatabase()
-  })
-
   test('register → login → logout', async () => {
+    await resetDatabase()
     const email = `flow-${Date.now()}@example.com`
+    const client = await createTestClient()
 
-    const registerResult = await requestJson('/api/auth/register', {
-      method: 'POST',
-      body: JSON.stringify({
-        email,
-        password: 'password123',
-        name: 'Flow User',
-      }),
-    })
-
-    expect(registerResult.response.status).toBe(201)
-
-    const loginResult = await requestJson('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({
-        email,
-        password: 'password123',
-      }),
-    })
-
-    expect(loginResult.response.status).toBe(200)
-    expect(loginResult.body).toMatchObject({
-      success: true,
-      data: {
-        user: {
+    try {
+      const registerResult = await client.requestJson('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
           email,
+          password: 'password123',
+          name: 'Flow User',
+        }),
+      })
+
+      expect(registerResult.response.status).toBe(201)
+
+      const loginResult = await client.requestJson('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email,
+          password: 'password123',
+        }),
+      })
+
+      expect(loginResult.response.status).toBe(200)
+      expect(loginResult.body).toMatchObject({
+        success: true,
+        data: {
+          user: {
+            email,
+          },
         },
-      },
-    })
+      })
 
-    const logoutResult = await requestJson('/api/auth/logout', {
-      method: 'POST',
-      headers: {
-        'x-session-id': loginResult.body.data.sessionToken,
-      },
-      body: JSON.stringify({}),
-    })
+      const logoutResult = await client.requestJson('/api/auth/logout', {
+        method: 'POST',
+        headers: {
+          'x-session-id': loginResult.body.data.sessionToken,
+        },
+        body: JSON.stringify({}),
+      })
 
-    expect(logoutResult.response.status).toBe(200)
-    expect(logoutResult.body.success).toBe(true)
+      expect(logoutResult.response.status).toBe(200)
+      expect(logoutResult.body.success).toBe(true)
+    } finally {
+      await client.close()
+    }
   })
 })

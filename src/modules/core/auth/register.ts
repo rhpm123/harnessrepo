@@ -44,11 +44,6 @@ export async function register(email: string, password: string, name: string): P
       passwordHash: hashPassword(password),
       isActive: true,
     },
-    select: {
-      id: true,
-      email: true,
-      name: true,
-    },
   })
 
   const sessionToken = randomUUID()
@@ -68,7 +63,11 @@ export async function register(email: string, password: string, name: string): P
     userId: user.id,
     sessionToken,
     expiresAt,
-    user,
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+    },
     isNewUser: true,
   }
 }
